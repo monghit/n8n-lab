@@ -1,0 +1,94 @@
+# ============================================
+# Prometheus Configuration
+# ============================================
+# n8n Lab Metrics Collection
+# ============================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: 'n8n-lab'
+    monitor: 'prometheus'
+
+# Alertmanager configuration (optional)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+# Alert rules files
+rule_files:
+  - '/etc/prometheus/rules/*.yml'
+
+# Scrape configurations
+scrape_configs:
+  # ==========================================
+  # Prometheus self-monitoring
+  # ==========================================
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+        labels:
+          service: 'prometheus'
+    metrics_path: /metrics
+    scrape_interval: 30s
+
+  # ==========================================
+  # n8n Application Metrics
+  # ==========================================
+  - job_name: 'n8n'
+    static_configs:
+      - targets: ['n8n:5678']
+        labels:
+          service: 'n8n'
+          component: 'main'
+    metrics_path: /metrics
+    scrape_interval: 15s
+    scrape_timeout: 10s
+
+  # ==========================================
+  # n8n Worker Metrics (when enabled)
+  # ==========================================
+  - job_name: 'n8n-worker'
+    static_configs:
+      - targets: ['n8n-worker:5678']
+        labels:
+          service: 'n8n'
+          component: 'worker'
+    metrics_path: /metrics
+    scrape_interval: 15s
+    scrape_timeout: 10s
+
+  # ==========================================
+  # Redis Metrics (via redis_exporter)
+  # ==========================================
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+        labels:
+          service: 'redis'
+    metrics_path: /metrics
+    scrape_interval: 15s
+
+  # ==========================================
+  # PostgreSQL Metrics (via postgres_exporter)
+  # ==========================================
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+        labels:
+          service: 'postgres'
+    metrics_path: /metrics
+    scrape_interval: 15s
+
+  # ==========================================
+  # Traefik Metrics
+  # ==========================================
+  - job_name: 'traefik'
+    static_configs:
+      - targets: ['traefik:8080']
+        labels:
+          service: 'traefik'
+    metrics_path: /metrics
+    scrape_interval: 15s

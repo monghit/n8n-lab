@@ -1,0 +1,120 @@
+# ============================================
+# Traefik Middlewares Configuration
+# ============================================
+# Security, rate limiting, and optimization
+# ============================================
+
+http:
+  middlewares:
+    # ==========================================
+    # Rate Limiting
+    # ==========================================
+    rate-limit:
+      rateLimit:
+        average: 100
+        burst: 50
+        period: 1s
+
+    rate-limit-strict:
+      rateLimit:
+        average: 20
+        burst: 10
+        period: 1s
+
+    # ==========================================
+    # Security Headers
+    # ==========================================
+    security-headers:
+      headers:
+        browserXssFilter: true
+        contentTypeNosniff: true
+        frameDeny: true
+        stsIncludeSubdomains: true
+        stsPreload: true
+        stsSeconds: 31536000
+        customFrameOptionsValue: "SAMEORIGIN"
+        referrerPolicy: "strict-origin-when-cross-origin"
+        permissionsPolicy: "camera=(), microphone=(), geolocation=()"
+        customResponseHeaders:
+          X-Robots-Tag: "noindex, nofollow"
+          server: ""
+
+    # ==========================================
+    # n8n Specific Headers
+    # ==========================================
+    n8n-headers:
+      headers:
+        browserXssFilter: true
+        contentTypeNosniff: true
+        stsIncludeSubdomains: true
+        stsSeconds: 31536000
+        customFrameOptionsValue: "SAMEORIGIN"
+        referrerPolicy: "strict-origin-when-cross-origin"
+        accessControlAllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        accessControlAllowHeaders:
+          - "*"
+        accessControlMaxAge: 100
+        addVaryHeader: true
+
+    # ==========================================
+    # Compression
+    # ==========================================
+    compress:
+      compress:
+        excludedContentTypes:
+          - text/event-stream
+
+    # ==========================================
+    # Basic Auth for Traefik Dashboard
+    # ==========================================
+    traefik-auth:
+      basicAuth:
+        users:
+          # Default: admin:admin (CHANGE IN PRODUCTION!)
+          # Generate with: htpasswd -nb admin yourpassword
+          - "admin:$apr1$H6uskkkW$IgXLP6ewTrSuBkTrqE8wj/"
+
+    # ==========================================
+    # IP Whitelist (example - customize as needed)
+    # ==========================================
+    ip-whitelist-local:
+      ipAllowList:
+        sourceRange:
+          - "127.0.0.1/32"
+          - "10.0.0.0/8"
+          - "172.16.0.0/12"
+          - "192.168.0.0/16"
+
+    # ==========================================
+    # Retry on failure
+    # ==========================================
+    retry:
+      retry:
+        attempts: 3
+        initialInterval: 100ms
+
+    # ==========================================
+    # Circuit Breaker
+    # ==========================================
+    circuit-breaker:
+      circuitBreaker:
+        expression: "NetworkErrorRatio() > 0.5 || ResponseCodeRatio(500, 600, 0, 600) > 0.5"
+        checkPeriod: 10s
+        fallbackDuration: 30s
+        recoveryDuration: 60s
+
+    # ==========================================
+    # Buffering
+    # ==========================================
+    buffering:
+      buffering:
+        maxRequestBodyBytes: 10485760
+        memRequestBodyBytes: 2097152
+        maxResponseBodyBytes: 10485760
+        memResponseBodyBytes: 2097152
+        retryExpression: "IsNetworkError() && Attempts() < 2"

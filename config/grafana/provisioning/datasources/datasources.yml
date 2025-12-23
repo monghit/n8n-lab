@@ -1,0 +1,55 @@
+# ============================================
+# Grafana Data Sources Configuration
+# ============================================
+# Auto-provisioned data sources for n8n Lab
+# ============================================
+
+apiVersion: 1
+
+deleteDatasources:
+  - name: Prometheus
+    orgId: 1
+  - name: PostgreSQL
+    orgId: 1
+
+datasources:
+  # ==========================================
+  # Prometheus - Primary metrics source
+  # ==========================================
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: "15s"
+      httpMethod: POST
+      manageAlerts: true
+      prometheusType: Prometheus
+      cacheLevel: 'High'
+    version: 1
+    uid: prometheus
+
+  # ==========================================
+  # PostgreSQL - Direct database access
+  # ==========================================
+  - name: PostgreSQL-n8n
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    database: n8n
+    user: n8n
+    editable: false
+    jsonData:
+      sslmode: disable
+      maxOpenConns: 5
+      maxIdleConns: 2
+      maxIdleConnsAuto: true
+      connMaxLifetime: 14400
+      postgresVersion: 1600
+      timescaledb: false
+    secureJsonFields:
+      password: true
+    version: 1
+    uid: postgres-n8n

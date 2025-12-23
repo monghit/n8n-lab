@@ -1,0 +1,184 @@
+# ============================================
+# Prometheus Alert Rules
+# ============================================
+# n8n Lab Alerting Configuration
+# ============================================
+
+groups:
+  # ==========================================
+  # n8n Application Alerts
+  # ==========================================
+  - name: n8n_alerts
+    interval: 30s
+    rules:
+      - alert: N8nDown
+        expr: up{job="n8n"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: n8n
+        annotations:
+          summary: "n8n instance is down"
+          description: "n8n instance {{ $labels.instance }} has been down for more than 1 minute."
+
+      - alert: N8nHighMemoryUsage
+        expr: process_resident_memory_bytes{job="n8n"} / 1024 / 1024 > 1500
+        for: 5m
+        labels:
+          severity: warning
+          service: n8n
+        annotations:
+          summary: "n8n high memory usage"
+          description: "n8n is using {{ $value | printf \"%.0f\" }}MB of memory."
+
+      - alert: N8nWorkflowExecutionErrors
+        expr: increase(n8n_workflow_execution_errors_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+          service: n8n
+        annotations:
+          summary: "High rate of workflow execution errors"
+          description: "More than 10 workflow execution errors in the last 5 minutes."
+
+  # ==========================================
+  # PostgreSQL Alerts
+  # ==========================================
+  - name: postgres_alerts
+    interval: 30s
+    rules:
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: postgres
+        annotations:
+          summary: "PostgreSQL is down"
+          description: "PostgreSQL instance {{ $labels.instance }} is down."
+
+      - alert: PostgresHighConnections
+        expr: pg_stat_activity_count / pg_settings_max_connections * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: postgres
+        annotations:
+          summary: "PostgreSQL high connection usage"
+          description: "PostgreSQL connection usage is {{ $value | printf \"%.1f\" }}%."
+
+      - alert: PostgresSlowQueries
+        expr: pg_stat_activity_max_tx_duration > 300
+        for: 5m
+        labels:
+          severity: warning
+          service: postgres
+        annotations:
+          summary: "PostgreSQL slow queries detected"
+          description: "Queries running longer than 5 minutes detected."
+
+      - alert: PostgresDatabaseSizeGrowing
+        expr: pg_database_size_bytes > 5e9
+        for: 10m
+        labels:
+          severity: info
+          service: postgres
+        annotations:
+          summary: "PostgreSQL database size is large"
+          description: "Database {{ $labels.datname }} size is {{ $value | humanize1024 }}."
+
+  # ==========================================
+  # Redis Alerts
+  # ==========================================
+  - name: redis_alerts
+    interval: 30s
+    rules:
+      - alert: RedisDown
+        expr: redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: "Redis is down"
+          description: "Redis instance {{ $labels.instance }} is down."
+
+      - alert: RedisHighMemoryUsage
+        expr: redis_memory_used_bytes / redis_memory_max_bytes * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Redis high memory usage"
+          description: "Redis memory usage is {{ $value | printf \"%.1f\" }}%."
+
+      - alert: RedisConnectedClients
+        expr: redis_connected_clients > 100
+        for: 5m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Redis high number of connected clients"
+          description: "Redis has {{ $value }} connected clients."
+
+      - alert: RedisBlockedClients
+        expr: redis_blocked_clients > 5
+        for: 5m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Redis has blocked clients"
+          description: "Redis has {{ $value }} blocked clients."
+
+  # ==========================================
+  # Traefik Alerts
+  # ==========================================
+  - name: traefik_alerts
+    interval: 30s
+    rules:
+      - alert: TraefikDown
+        expr: up{job="traefik"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: traefik
+        annotations:
+          summary: "Traefik is down"
+          description: "Traefik instance {{ $labels.instance }} is down."
+
+      - alert: TraefikHighErrorRate
+        expr: sum(rate(traefik_service_requests_total{code=~"5.."}[5m])) / sum(rate(traefik_service_requests_total[5m])) * 100 > 5
+        for: 5m
+        labels:
+          severity: warning
+          service: traefik
+        annotations:
+          summary: "Traefik high error rate"
+          description: "Traefik error rate is {{ $value | printf \"%.1f\" }}%."
+
+  # ==========================================
+  # System/Container Alerts
+  # ==========================================
+  - name: system_alerts
+    interval: 30s
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service is down"
+          description: "Service {{ $labels.job }} on {{ $labels.instance }} is down."
+
+      - alert: HighCPUUsage
+        expr: rate(process_cpu_seconds_total[5m]) * 100 > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage detected"
+          description: "{{ $labels.job }} CPU usage is {{ $value | printf \"%.1f\" }}%."
